@@ -41,7 +41,12 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "mm.h"
 #include "fs.h"
 
-// syscall dispatcher
+
+/* ----------- previous system call dispatcher: O(n) ---------- */
+/* although switch is used internal representation is different */
+/* and the binary size is significantly high; -- thus commented */
+
+/* // syscall dispatcher
 int syscal_d(int num, ...) {
 	int *args = &num;
 	switch(num)
@@ -82,4 +87,70 @@ int syscal_d(int num, ...) {
 		case F_SIZE :  return (int)fs_size(args[1]);
 	}
 	return 0;
+} */
+
+
+
+/* ------ new system call dispatcher : O(1) ------ */
+/* it use syscall number as function pointer index */
+/* these function are indexed with syscall table   */
+/* new version binary is 556 bytes smaller         */
+
+typedef int (*syscal_fn_t)(int, int, int);
+
+static const syscal_fn_t syscall_table[] = {
+	/* 0 */  NULL,
+	/* 1 */  (syscal_fn_t)k_char_style, // STYL
+	/* 2 */  (syscal_fn_t)_clrscr,      // CLRS
+	/* 3 */  (syscal_fn_t)k_get_x,      // GETX
+	/* 4 */  (syscal_fn_t)k_get_y,      // GETY
+	/* 5 */  (syscal_fn_t)k_set_x,      // SETX
+	/* 6 */  (syscal_fn_t)k_set_y,      // SETY
+	/* 7 */  (syscal_fn_t)_putchar,     // PUTC
+	/* 8 */  (syscal_fn_t)_getchar,     // GETC
+	/* 9 */  (syscal_fn_t)_puts,        // PUTS
+	/* 10 */ (syscal_fn_t)_gets,        // GETS
+	/* 11 */ (syscal_fn_t)_atoi,        // ATOI
+	/* 12 */ (syscal_fn_t)_puti,        // PUTI
+	/* 13 */ (syscal_fn_t)_putx,        // PUTH
+	/* 14 */ (syscal_fn_t)key_hit,      // KHIT
+
+	/* 15-19 */ NULL, NULL, NULL, NULL, NULL,
+
+	/* 20 */ (syscal_fn_t)sleep_n,      // SLEEP
+
+	/* 21-29 */ NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+
+	/* 30 */ (syscal_fn_t)mm_alloc,     // ALOC
+	/* 31 */ (syscal_fn_t)mm_ralloc,    // RLOC
+	/* 32 */ (syscal_fn_t)mm_free,      // FREE
+
+	/* 33-39 */ NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+
+	/* 40 */ (syscal_fn_t)fs_mkdir,     // MKDIR
+	/* 41 */ (syscal_fn_t)fs_list,      // LS
+	/* 42 */ (syscal_fn_t)fs_cd,        // CD
+	/* 43 */ (syscal_fn_t)fs_delete,    // DELETE
+
+	/* 44-49 */ NULL, NULL, NULL, NULL, NULL, NULL,
+
+	/* 50 */ (syscal_fn_t)fs_open,      // F_OPEN
+	/* 51 */ (syscal_fn_t)fs_close,     // F_CLOSE
+	/* 52 */ (syscal_fn_t)fs_read,      // F_READ
+	/* 53 */ (syscal_fn_t)fs_write,     // F_WRITE
+	/* 54 */ (syscal_fn_t)fs_seek,      // F_SEEK
+	/* 55 */ (syscal_fn_t)fs_tell,      // F_TELL
+	/* 56 */ (syscal_fn_t)fs_size       // F_SIZE
+};
+
+
+#define SYSCALL_COUNT (sizeof(syscall_table) / sizeof(syscall_table[0]))
+
+int syscal_d(int num, ...) {
+	if (num < 0 || num >= SYSCALL_COUNT || syscall_table[num] == NULL) {
+		return -1; // Invalid syscall number
+	}
+
+	int *args = &num;
+	return syscall_table[num](args[1], args[2], args[3]);
 }

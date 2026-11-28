@@ -62,7 +62,7 @@ Make Target
 - `make run_hdd     ` : Boot from `disk.hdd` (keeps files persist)
 - `make run_term    ` : Like `run`, but in the terminal (curses display)
 - `make run_hdd_term` : Like `run_hdd`, but in the terminal (curses display)
-- `make clean       ` : to Remove build artifacts |
+- `make clean       ` : to Remove build artifacts
 
 ## Usage
 
